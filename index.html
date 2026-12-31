@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animal Evolution</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:white;font-family:Arial,sans-serif;text-align:center}
+header{padding:22px;background:#19243a;border-bottom:2px solid #38bdf8}
+h1{color:#38bdf8;margin:5px}
+main{max-width:850px;margin:auto;padding:20px}
+.panel{background:#202d43;padding:20px;border-radius:16px;margin:15px 0}
+button{background:#38bdf8;color:#081321;border:0;border-radius:9px;padding:12px 17px;font-weight:bold;margin:6px;cursor:pointer}
+button:hover{background:#7dd3fc}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.dragon{background:#293b55;padding:15px;border-radius:12px}
+.emoji{font-size:45px}
+#message{color:#facc15;min-height:28px}
+.stats{color:#93c5fd}
+</style>
+</head>
+<body>
+<header>
+<h1>🐉 ANIMAL EVOLUTION</h1>
+<p>Choose. Battle. Evolve. Become legendary!</p>
+</header>
+<main>
+<section class="panel" id="start">
+<h2>Choose Your Starter Dragon</h2>
+<p>Every dragon begins at Level 1.</p>
+<div class="cards" id="choices"></div>
+</section>
+
+<section class="panel" id="game" style="display:none">
+<h2 id="dragonName"></h2>
+<div class="emoji" id="dragonEmoji"></div>
+<p class="stats" id="stats"></p>
+<p id="xp"></p>
+<div class="panel">
+<h3>🛡️ Choose Your Support Buff</h3>
+<button onclick="buff('attack')">⚔️ Attack +5</button>
+<button onclick="buff('health')">❤️ Health +20</button>
+<button onclick="buff('defense')">🛡️ Defense +5</button>
+<p id="buffText">Choose a buff!</p>
+</div>
+<div class="panel">
+<h2>⚔️ Battle Arena</h2>
+<div class="emoji">👹</div>
+<p id="enemy">Wild Beast — Level 1</p>
+<button onclick="battle()">FIGHT!</button>
+<p id="message"></p>
+</div>
+<button onclick="evolve()">✨ Try Evolution</button>
+</section>
+</main>
+<script>
+const dragons=[
+{name:"Flare Dragon",element:"Fire",emoji:"🔥🐉"},
+{name:"Aqua Dragon",element:"Water",emoji:"🌊🐉"},
+{name:"Terra Dragon",element:"Earth",emoji:"🌿🐉"},
+{name:"Volt Dragon",element:"Lightning",emoji:"⚡🐉"},
+{name:"Frost Dragon",element:"Ice",emoji:"❄️🐉"},
+{name:"Shadow Dragon",element:"Dark",emoji:"🌑🐉"}
+];
+let player=null;
+let buffType="attack";
+let wins=0;
+
+const choices=document.getElementById("choices");
+dragons.forEach((d,i)=>{
+let card=document.createElement("div");
+card.className="dragon";
+card.innerHTML=`<div class="emoji">${d.emoji}</div>
+<h3>${d.name}</h3><p>${d.element} Element</p>
+<button onclick="choose(${i})">CHOOSE</button>`;
+choices.appendChild(card);
+});
+
+function choose(i){
+player={...dragons[i],level:1,hp:100,attack:15,defense:5,xp:0};
+document.getElementById("start").style.display="none";
+document.getElementById("game").style.display="block";
+update();
+}
+
+function update(){
+document.getElementById("dragonName").textContent=player.name;
+document.getElementById("dragonEmoji").textContent=player.emoji;
+document.getElementById("stats").textContent=
+`Level ${player.level} | ❤️ ${player.hp} HP | ⚔️ ${player.attack} Attack | 🛡️ ${player.defense} Defense`;
+document.getElementById("xp").textContent=`⭐ XP: ${player.xp} / 100`;
+}
+
+function buff(type){
+buffType=type;
+if(type==="attack")player.attack+=5;
+if(type==="health")player.hp+=20;
+if(type==="defense")player.defense+=5;
+document.getElementById("buffText").textContent="Support buff activated!";
+update();
+}
+
+function battle(){
+let enemyLevel=player.level;
+let damage=Math.max(1,player.attack+Math.floor(Math.random()*10)-enemyLevel*2);
+player.xp+=35;
+wins++;
+document.getElementById("message").textContent=
+`Victory! You defeated the wild beast and dealt ${damage} damage! +35 XP`;
+if(player.xp>=100){
+player.xp-=100;
+player.level++;
+player.attack+=5;
+player.hp+=15;
+document.getElementById("message").textContent+=" LEVEL UP! 🎉";
+}
+update();
+document.getElementById("enemy").textContent=
+`Wild Beast — Level ${player.level}`;
+}
+
+function evolve(){
+if(player.level<5){
+document.getElementById("message").textContent=
+"Reach Level 5 to unlock your first evolution!";
+return;
+}
+player.level++;
+player.attack+=10;
+player.hp+=30;
+player.name="Evolved "+player.name;
+player.emoji="👑"+player.emoji;
+document.getElementById("message").textContent=
+"YOUR DRAGON HAS EVOLVED! 👑🔥";
+update();
+}
+</script>
+</body>
+</html>
