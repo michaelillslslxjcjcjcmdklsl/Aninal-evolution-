@@ -1,115 +1,178 @@
-<!DOCTYPE html>
+
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Animal Evolution 3D</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Animal Evolution — 3D World</title>
 
 <style>
-html, body {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #101a16;
-  font-family: Arial, sans-serif;
-  color: white;
-  touch-action: none;
+html,body{
+ margin:0;width:100%;height:100%;
+ overflow:hidden;background:#101a16;
+ font-family:system-ui,Arial;color:white;
+ touch-action:none
 }
-
-#game {
-  position: fixed;
-  inset: 0;
+#game{position:fixed;inset:0}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{
+ background:#101a16cc;
+ border:1px solid #ffffff30;
+ border-radius:14px;
+ padding:10px 13px;
+ backdrop-filter:blur(6px);
+ text-shadow:0 1px 3px #000
 }
-
-canvas {
-  display: block;
+#stats{
+ position:absolute;top:12px;left:12px;
+ min-width:175px;font-size:13px;line-height:1.55
 }
-
-#hud {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
+#settingsButton{
+ position:absolute;top:12px;right:12px;
+ pointer-events:auto;min-width:48px;
+ min-height:44px;padding:9px 12px
 }
-
-.panel {
-  background: #101a16cc;
-  border: 1px solid #ffffff30;
-  border-radius: 14px;
-  padding: 10px;
+#settingsPanel{
+ position:absolute;top:64px;right:12px;
+ width:210px;display:none;
+ pointer-events:auto;z-index:5
 }
-
-#stats {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  font-size: 13px;
+#settingsPanel button{
+ width:100%;margin-top:7px;min-height:42px
 }
-
-#controls {
-  position: absolute;
-  bottom: 18px;
-  left: 18px;
-  right: 18px;
-  display: flex;
-  justify-content: space-between;
+#settingsPanel .selected{
+ outline:2px solid #9be39b;
+ background:#315f3b
 }
-
-button {
-  border: 1px solid white;
-  color: white;
-  background: #172b23;
-  border-radius: 16px;
-  padding: 15px;
-  font-weight: bold;
+#settingsPanel p{
+ font-size:12px;line-height:1.4
 }
+body.desktop #stick{display:none}
+body.desktop #controls{justify-content:flex-end}
+body.desktop #help{right:12px;top:64px}
 
-#stick {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: #ffffff24;
-  border: 2px solid white;
-  position: relative;
-  pointer-events: auto;
+#help{
+ position:absolute;top:12px;right:12px;
+ max-width:190px;font-size:12px;line-height:1.4
 }
+#message{
+ position:absolute;top:105px;left:50%;
+ transform:translateX(-50%);
+ font-weight:700;text-align:center;
+ white-space:nowrap
+}
+#controls{
+ position:absolute;bottom:18px;left:18px;right:18px;
+ display:flex;justify-content:space-between;
+ align-items:end
+}
+#stick{
+ width:126px;height:126px;border-radius:50%;
+ background:#ffffff24;border:2px solid #ffffff66;
+ position:relative;pointer-events:auto;touch-action:none
+}
+#nub{
+ position:absolute;width:48px;height:48px;
+ border-radius:50%;background:#ffffffaa;
+ left:37px;top:37px
+}
+#buttons{display:flex;gap:10px;align-items:end}
+button{
+ border:1px solid #ffffff66;color:white;
+ background:#172b23dd;border-radius:16px;
+ font-weight:800;padding:15px 13px;
+ min-width:68px;min-height:58px;
+ font-size:13px;touch-action:manipulation
+}
+button:active{background:#477b52}
+#attack{background:#873a2ddd}
+#start{
+ position:absolute;inset:0;display:grid;
+ place-items:center;
+ background:linear-gradient(#07130dcc,#07130de8);
+ pointer-events:auto
+}
+#startCard{
+ max-width:440px;margin:20px;text-align:center;
+ padding:25px;background:#14271feF;
+ border:1px solid #ffffff44;border-radius:22px
+}
+#start h1{font-size:30px;margin:0 0 8px}
+#start p{line-height:1.5;color:#d5e5d9}
+#start button{
+ font-size:17px;padding:14px 25px;
+ background:#397849
+}
+#foot{font-size:11px;color:#c6d5ca}
 
-#nub {
-  position: absolute;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: white;
-  left: 36px;
-  top: 36px;
+@media(max-width:600px){
+ #settingsButton{top:10px;right:10px}
+ #settingsPanel{top:60px}
+ #help{
+  top:auto;bottom:158px;right:12px;
+  max-width:145px
+ }
+ #stats{font-size:12px}
+ #buttons{gap:6px}
+ button{min-width:58px;padding:12px 8px;font-size:11px}
+ #stick{width:112px;height:112px}
+ #nub{left:31px;top:31px}
 }
 </style>
 </head>
 
 <body>
-
 <div id="game"></div>
 
 <div id="hud">
-  <div id="stats" class="panel">
-    <b>ANIMAL EVOLUTION</b><br>
-    Level <span id="level">1</span><br>
-    XP <span id="xp">0</span><br>
-    Health <span id="health">100</span><br>
-    Gold <span id="gold">0</span>
-  </div>
+ <div id="stats" class="panel">
+  <b>ANIMAL EVOLUTION</b><br>
+  Level <span id="level">1</span> · XP
+  <span id="xp">0</span>/100<br>
+  Health <span id="health">100</span>/100<br>
+  Gold <span id="gold">0</span><br>
+  <span id="dragonState">Your dragon: following</span>
+ </div>
 
-  <div id="controls">
-    <div id="stick">
-      <div id="nub"></div>
-    </div>
+ <button id="settingsButton">⚙ SETTINGS</button>
 
-    <div>
-      <button id="jump">JUMP</button>
-      <button id="attack">ATTACK</button>
-      <button id="call">DRAGON</button>
-    </div>
+ <div id="settingsPanel" class="panel">
+  <b>GAME SETTINGS</b>
+  <p>Choose your control device:</p>
+  <button id="mobileMode">📱 Mobile controls</button>
+  <button id="computerMode">⌨️ Computer controls</button>
+  <button id="fullscreenButton">⛶ Fullscreen</button>
+  <p id="settingsHint">Mobile: joystick and action buttons.</p>
+ </div>
+
+ <div id="help" class="panel">
+  Explore the forest. Find goblins and the dungeon.
+  Move with the joystick; drag the screen to look around.
+ </div>
+
+ <div id="message" class="panel">Welcome, adventurer!</div>
+
+ <div id="controls">
+  <div id="stick"><div id="nub"></div></div>
+  <div id="buttons">
+   <button id="jump">JUMP</button>
+   <button id="attack">ATTACK</button>
+   <button id="call">DRAGON</button>
   </div>
+ </div>
+</div>
+
+<div id="start">
+ <div id="startCard">
+  <h1>🐉 ANIMAL EVOLUTION</h1>
+  <p><b>Your adventure begins.</b><br>
+  You are a human adventurer. Your dragon is your companion.
+  Explore a 3D forest, battle goblins, collect gold and grow stronger.</p>
+  <button id="play">ENTER THE 3D WORLD</button>
+  <p id="foot">Best experienced in landscape mode.
+  Internet is needed to load the 3D engine.</p>
+ </div>
 </div>
 
 <script type="module">
@@ -117,60 +180,225 @@ import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const scene = new THREE.Scene();
-
 scene.background = new THREE.Color(0x9bc6d2);
-
-scene.fog = new THREE.Fog(
-  0x9bc6d2, 38, 125
-);
+scene.fog = new THREE.Fog(0x9bc6d2,38,125);
 
 const camera = new THREE.PerspectiveCamera(
-  65,
-  innerWidth / innerHeight,
-  0.1,
-  250
+ 65,innerWidth/innerHeight,.1,250
 );
 
 const renderer = new THREE.WebGLRenderer({
-  antialias: true
+ antialias:true
 });
 
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(
-  Math.min(devicePixelRatio, 2)
-);
-
-renderer.shadowMap.enabled = true;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.shadowMap.autoUpdate=true;
 
 document.querySelector('#game')
 .appendChild(renderer.domElement);
 
-scene.add(
-  new THREE.HemisphereLight(
-    0xd9efff,
-    0x42502e,
-    2
-  )
-);
+scene.add(new THREE.HemisphereLight(
+ 0xd9efff,0x42502e,1.45
+));
 
 const sun = new THREE.DirectionalLight(
-  0xffedcf,
-  2.4
+ 0xffedcf,3.0
 );
 
-sun.position.set(-25, 40, 20);
-sun.castShadow = true;
+sun.position.set(-25,40,20);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-65;
+sun.shadow.camera.right=65;
+sun.shadow.camera.top=65;
+sun.shadow.camera.bottom=-65;
 scene.add(sun);
 
-const grass = new THREE.MeshStandardMaterial({
-  color: 0x477b3d
+sun.target.position.set(0,0,0);
+scene.add(sun.target);
+
+const sky=new THREE.Mesh(
+ new THREE.SphereGeometry(220,32,20),
+ new THREE.MeshBasicMaterial({
+  color:0x91bfd0,
+  side:THREE.BackSide
+ })
+);
+scene.add(sky);
+
+const mat=(color,roughness=1)=>
+ new THREE.MeshStandardMaterial({color,roughness});
+
+const grass=mat(0x477b3d);
+const darkGrass=mat(0x315c32);
+const trunk=mat(0x60412b);
+const leaves=mat(0x245b38);
+const leaf2=mat(0x367744);
+const stone=mat(0x777f7c);
+const pathMat=mat(0x9a8969);
+
+const water=new THREE.MeshStandardMaterial({
+ color:0x3d9ab0,roughness:.25,metalness:.15
 });
 
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(240, 240),
-  grass
-);
+// Realistic grass texture
+const grassCanvas=document.createElement('canvas');
+grassCanvas.width=grassCanvas.height=256;
 
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
+const gx=grassCanvas.getContext('2d');
+gx.fillStyle='#557f3f';
+gx.fillRect(0,0,256,256);
+
+for(let n=0;n<4200;n++){
+ const shade=70+Math.floor(Math.random()*75);
+ gx.fillStyle=`rgba(
+ ${35+Math.floor(Math.random()*25)},
+ ${shade},
+ ${25+Math.floor(Math.random()*20)},
+ ${Math.random()*.34})`;
+ gx.fillRect(
+ Math.random()*256,
+ Math.random()*256,
+ 1+Math.random()*3,
+ 1+Math.random()*3
+ );
+}
+
+const grassTexture=new THREE.CanvasTexture(grassCanvas);
+grassTexture.wrapS=grassTexture.wrapT=THREE.RepeatWrapping;
+grassTexture.repeat.set(24,24);
+grassTexture.colorSpace=THREE.SRGBColorSpace;
+grass.map=grassTexture;
+grass.color.set(0xffffff);
+
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(240,240),grass
+);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
 scene.add(ground);
+
+// Rolling terrain
+for(let i=0;i<150;i++){
+ const x=(Math.random()-.5)*210;
+ const z=(Math.random()-.5)*210;
+ const r=2+Math.random()*8;
+
+ const mound=new THREE.Mesh(
+  new THREE.SphereGeometry(1,12,8),
+  Math.random()>.5?grass:darkGrass
+ );
+
+ mound.scale.set(r*.9,.15+Math.random()*.35,r);
+ mound.position.set(x,-.12,z);
+ mound.receiveShadow=true;
+ scene.add(mound);
+}
+
+// Winding trail
+const trail=new THREE.Mesh(
+ new THREE.PlaneGeometry(7,100),pathMat
+);
+trail.rotation.x=-Math.PI/2;
+trail.position.set(0,.012,-28);
+trail.rotation.z=-.12;
+scene.add(trail);
+
+// Pond
+const pond=new THREE.Mesh(
+ new THREE.CircleGeometry(10,48),water
+);
+pond.rotation.x=-Math.PI/2;
+pond.position.set(22,.035,-13);
+scene.add(pond);
+
+// Trees
+function tree(x,z,s=1){
+ const group=new THREE.Group();
+ group.position.set(x,0,z);
+ group.scale.setScalar(s);
+
+ const t=new THREE.Mesh(
+  new THREE.CylinderGeometry(.28,.48,3.5,8),
+  trunk
+ );
+ t.position.y=1.7;
+ t.castShadow=true;
+ group.add(t);
+
+ for(let j=0;j<3;j++){
+  const crown=new THREE.Mesh(
+   new THREE.ConeGeometry(2.2-j*.28,4,9),
+   j===1?leaf2:leaves
+  );
+  crown.position.y=3.3+j*1.35;
+  crown.castShadow=true;
+  group.add(crown);
+ }
+ scene.add(group);
+}
+
+for(let i=0;i<95;i++){
+ let x=(Math.random()-.5)*190;
+ let z=(Math.random()-.5)*190;
+
+ if(Math.abs(x)<9&&z>-58&&z<8)continue;
+ if(Math.hypot(x-22,z+13)<13)continue;
+
+ tree(x,z,.65+Math.random()*.8);
+}
+
+// Mountains
+for(let i=0;i<16;i++){
+ const m=new THREE.Mesh(
+  new THREE.ConeGeometry(
+   8+Math.random()*8,
+   18+Math.random()*22,6
+  ),
+  mat(0x687e79)
+ );
+ m.position.set(-100+i*13,7,-105-Math.random()*20);
+ m.castShadow=true;
+ scene.add(m);
+}
+
+// Dungeon entrance
+const dungeon=new THREE.Group();
+dungeon.position.set(-18,0,-58);
+scene.add(dungeon);
+
+const archMat=mat(0x555d60);
+
+for(const x of [-4,4]){
+ const p=new THREE.Mesh(
+  new THREE.BoxGeometry(1.7,8,2),archMat
+ );
+ p.position.set(x,4,0);
+ p.castShadow=true;
+ dungeon.add(p);
+}
+
+const top=new THREE.Mesh(
+ new THREE.BoxGeometry(10,1.8,2.2),archMat
+);
+top.position.y=8;
+top.castShadow=true;
+dungeon.add(top);
+
+const hole=new THREE.Mesh(
+ new THREE.PlaneGeometry(5,6),mat(0x080b0d)
+);
+hole.position.set(0,3,-1.06);
+dungeon.add(hole);
+
+const sign=new THREE.Mesh(
+ new THREE.BoxGeometry(8,.9,.3),mat(0x38251b)
+);
+sign.position.y=9.5;
+dungeon.add(sign);
