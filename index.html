@@ -4,251 +4,305 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Animal Evolution 3D</title>
+<title>Animal Evolution</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#071526;color:white;font-family:Arial}
-#ui{position:absolute;top:12px;left:12px;z-index:5;background:#10243ddd;padding:13px;border-radius:12px;line-height:1.7}
-#help{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#10243ddd;padding:10px;border-radius:10px;text-align:center;white-space:nowrap;font-size:12px}
-#attack{position:absolute;right:25px;bottom:35px;border:3px solid white;border-radius:50%;width:85px;height:85px;background:#e34b35;color:white;font-weight:bold;font-size:17px}
-#stick{position:absolute;left:25px;bottom:30px;width:125px;height:125px;border-radius:50%;background:#ffffff44;border:2px solid white;touch-action:none}
-#knob{position:absolute;width:48px;height:48px;background:#38bdf8;border-radius:50%;left:36px;top:36px}
-#message{color:#facc15}
+body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Arial}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;z-index:5;text-shadow:0 2px 5px #000}
+#hud h2{margin:0 0 7px;color:#ffd36a}
+#bars{width:170px;background:#222;border-radius:8px;overflow:hidden;margin:5px 0}
+#health{height:12px;background:#e33;width:100%}
+#xp{height:8px;background:#39c;width:0%}
+.controls{position:fixed;bottom:22px;z-index:10;display:flex;align-items:end;gap:12px}
+#leftControls{left:18px}
+#rightControls{right:18px}
+.control{width:68px;height:68px;border-radius:50%;border:2px solid #ffffff88;background:#172b3dcc;color:white;font-size:13px;font-weight:bold}
+#attack{background:#a52b20dd}
+#admin{background:#6440aadd}
+#inventory{background:#a06b20dd}
+#stick{width:112px;height:112px;border-radius:50%;background:#ffffff30;border:2px solid #ffffff66;position:relative;touch-action:none}
+#knob{width:46px;height:46px;border-radius:50%;background:#ffffffaa;position:absolute;left:31px;top:31px}
+#panel{display:none;position:fixed;z-index:20;top:50%;left:50%;transform:translate(-50%,-50%);width:min(92%,420px);max-height:80vh;overflow:auto;background:#172333f5;border:2px solid #d7a84c;border-radius:16px;padding:18px;box-shadow:0 10px 40px #000}
+#panel h2{color:#ffd36a;margin-top:0}
+.item{padding:10px;margin:7px 0;background:#ffffff12;border-radius:8px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+button{cursor:pointer}
+.small{padding:7px 10px;border:0;border-radius:7px;background:#d3a64c;color:#171717;font-weight:bold}
+#hint{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;color:#ddd;text-shadow:0 2px 4px #000;z-index:4;white-space:nowrap}
 </style>
 </head>
 <body>
-<div id="ui">
-<b>🐉 ANIMAL EVOLUTION 3D</b><br>
-Level: <span id="level">1</span> |
-XP: <span id="xp">0</span><br>
-❤️ HP: <span id="hp">100</span><br>
-⚔️ Attack: <span id="power">20</span><br>
-Enemies defeated: <span id="kills">0</span><br>
-<span id="message">Explore the world!</span>
+<div id="hud">
+<h2>🐉 ANIMAL EVOLUTION</h2>
+<div id="level">Level 1 · Paper Dragon</div>
+<div id="bars"><div id="health"></div></div>
+<div id="bars"><div id="xp"></div></div>
+<div id="stats">HP 100 · XP 0</div>
 </div>
+
+<div id="leftControls" class="controls">
 <div id="stick"><div id="knob"></div></div>
-<button id="attack">ATTACK</button>
-<div id="help">Move with joystick or WASD · Attack enemies · Explore!</div>
+</div>
+<div id="rightControls" class="controls">
+<button class="control" id="inventory">BAG</button>
+<button class="control" id="admin">ADMIN</button>
+<button class="control" id="attack">ATTACK</button>
+</div>
+<div id="hint">WASD or joystick to move · Attack enemies nearby</div>
+
+<div id="panel">
+<h2 id="panelTitle">Inventory</h2>
+<div id="panelContent"></div>
+<button class="small" onclick="closePanel()">CLOSE</button>
+</div>
 
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87bce0);
-scene.fog=new THREE.Fog(0x87bce0,35,110);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x91b9cf);
+scene.fog = new THREE.FogExp2(0x91b9cf,0.009);
 
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,200);
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,500);
+const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x426044,2));
-const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(15,30,10);
+scene.add(new THREE.HemisphereLight(0xc9e8ff,0x39452c,2));
+const sun = new THREE.DirectionalLight(0xffe2b4,3);
+sun.position.set(-35,60,25);
 sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
 scene.add(sun);
 
-const mat=(color)=>new THREE.MeshStandardMaterial({color});
-const green=mat(0x397c38),darkGreen=mat(0x174d29);
-const brown=mat(0x684327),stone=mat(0x727b87);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),green);
-ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
+const mat=(color,roughness=0.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const grass=mat(0x405d38), bark=mat(0x443024), leaves=mat(0x244c35);
+const stone=mat(0x656b70), gold=mat(0xe0ad46,0.3,0.7);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),grass);
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 
-// Paths
-const path=new THREE.Mesh(new THREE.PlaneGeometry(9,150),mat(0xb9a16e));
-path.rotation.x=-Math.PI/2;
-path.position.y=.02;
-scene.add(path);
-
-// Trees
+function box(parent,w,h,d,material,x,y,z){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function sphere(parent,r,material,x,y,z){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),material);
+ m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;
+}
 function tree(x,z){
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.3,.45,2.5,7),brown);
- trunk.position.set(x,1.25,z);
- scene.add(trunk);
- const crown=new THREE.Mesh(new THREE.ConeGeometry(2,5,7),darkGreen);
- crown.position.set(x,4,z);
- scene.add(crown);
-}
-for(let i=0;i<100;i++){
- let x=(Math.random()-.5)*145,z=(Math.random()-.5)*145;
- if(Math.abs(x)<7)continue;
- tree(x,z);
-}
-
-// Rocks
-for(let i=0;i<35;i++){
- const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1+Math.random()),stone);
- rock.position.set((Math.random()-.5)*100,.6,(Math.random()-.5)*100);
- rock.scale.y=.6;
- scene.add(rock);
-}
-
-// Player dragon
-const player=new THREE.Group();
-scene.add(player);
-const body=new THREE.Mesh(new THREE.SphereGeometry(.8,16,12),mat(0x21a85a));
-body.scale.set(1,1,1.4);
-body.position.y=1;
-player.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),mat(0x37ce72));
-head.position.set(0,1.4,1.1);
-player.add(head);
-const eyeMat=mat(0x111111);
-for(let x of [-.25,.25]){
- const eye=new THREE.Mesh(new THREE.SphereGeometry(.09),eyeMat);
- eye.position.set(x,1.5,1.53);
- player.add(eye);
-}
-const wingMat=mat(0x167b48);
-for(let x of [-1,1]){
- const wing=new THREE.Mesh(new THREE.ConeGeometry(.9,1.8,3),wingMat);
- wing.position.set(x*.8,1.5,-.1);
- wing.rotation.z=x*.8;
- wing.rotation.x=-Math.PI/2;
- player.add(wing);
-}
-player.position.set(0,0,0);
-
-// Enemies
-const enemies=[];
-function enemy(x,z,boss=false){
- const group=new THREE.Group();
- const color=boss?0xb52b20:0x688a37;
- const material=mat(color);
- const size=boss?1.5:.7;
- const torso=new THREE.Mesh(new THREE.SphereGeometry(size,12,10),material);
- torso.position.y=size;
- group.add(torso);
- const head=new THREE.Mesh(new THREE.SphereGeometry(size*.65,12,10),material);
- head.position.set(0,size*1.8,.1);
- group.add(head);
- const eye= new THREE.Mesh(new THREE.SphereGeometry(.1),mat(0xffdd22));
- eye.position.set(.2,size*1.9,.6);
- group.add(eye);
- if(boss){
-  const wing1=new THREE.Mesh(new THREE.ConeGeometry(1.5,3,3),mat(0x5d1717));
-  wing1.position.set(1.5,2,-.3);wing1.rotation.z=-1;
-  group.add(wing1);
-  const wing2=wing1.clone();wing2.position.x=-1.5;wing2.rotation.z=1;
-  group.add(wing2);
+ const g=new THREE.Group();
+ box(g,0.8,5,0.8,bark,0,2.5,0);
+ for(let i=0;i<3;i++){
+  const crown=new THREE.Mesh(new THREE.ConeGeometry(2.8-i*.45,4,7),leaves);
+  crown.position.y=5+i*1.5;crown.castShadow=true;g.add(crown);
  }
- group.position.set(x,0,z);
- scene.add(group);
- enemies.push({group,hp:boss?180:50,boss,alive:true});
+ g.position.set(x,0,z);scene.add(g);
 }
-enemy(8,-15);
-enemy(-8,-25);
-enemy(12,-35);
-enemy(-12,-42);
-enemy(0,-65,true);
-for(let i=0;i<12;i++)enemy((Math.random()-.5)*45,-10-Math.random()*65);
+for(let i=0;i<115;i++){
+ const x=(Math.random()-.5)*180,z=(Math.random()-.5)*180;
+ if(Math.hypot(x,z)>13)tree(x,z);
+}
+for(let i=0;i<65;i++){
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*1.3,0),stone);
+ rock.position.set((Math.random()-.5)*150,.5,(Math.random()-.5)*150);
+ rock.rotation.set(Math.random(),Math.random(),Math.random());
+ rock.castShadow=true;scene.add(rock);
+}
 
 // Dungeon entrance
-const dungeon=new THREE.Mesh(new THREE.BoxGeometry(8,7,2),mat(0x333d4a));
-dungeon.position.set(0,3,-75);
-scene.add(dungeon);
-const door=new THREE.Mesh(new THREE.BoxGeometry(4,5,.3),mat(0x101522));
-door.position.set(0,2.5,-73.8);
-scene.add(door);
+const dungeon=new THREE.Group();
+const dark=mat(0x151a20);
+box(dungeon,12,12,2,stone,0,6,0);
+box(dungeon,5,7,2,dark,0,3.5,1.1);
+const portal=new THREE.Mesh(new THREE.TorusGeometry(3,0.22,12,48),new THREE.MeshBasicMaterial({color:0x5c9dff}));
+portal.position.set(0,3.5,1.5);dungeon.add(portal);
+dungeon.position.set(0,0,-45);scene.add(dungeon);
 
-// Movement and combat
-let hp=100,xp=0,level=1,kills=0,power=20;
-let joyX=0,joyY=0;
-const keys={};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-const stick=document.getElementById('stick');
-const knob=document.getElementById('knob');
-let dragging=false;
-stick.addEventListener('pointerdown',e=>{dragging=true;stick.setPointerCapture(e.pointerId)});
-stick.addEventListener('pointermove',e=>{
- if(!dragging)return;
- const r=stick.getBoundingClientRect();
- let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
- const len=Math.hypot(dx,dy),max=38;
- if(len>max){dx=dx/len*max;dy=dy/len*max}
- joyX=dx/max;joyY=dy/max;
- knob.style.left=(38+dx)+'px';knob.style.top=(38+dy)+'px';
-});
-function stop(){
- dragging=false;joyX=0;joyY=0;
- knob.style.left='36px';knob.style.top='36px';
+// Dragon player
+const player=new THREE.Group();
+const dragonMat=mat(0x397b66,0.55);
+const bellyMat=mat(0xb5a879);
+sphere(player,0.85,dragonMat,0,1.2,0);
+sphere(player,0.55,dragonMat,0,1.8,-0.7);
+sphere(player,0.34,dragonMat,0,1.85,-1.2);
+sphere(player,0.5,bellyMat,0,1.05,-0.35);
+for(const x of [-.25,.25]){
+ sphere(player,.09,mat(0xffd34d,.3),x,1.98,-1.48);
+ const horn=new THREE.Mesh(new THREE.ConeGeometry(.12,.5,8),gold);
+ horn.position.set(x,2.3,-.75);horn.rotation.x=-.3;player.add(horn);
 }
-stick.addEventListener('pointerup',stop);
-stick.addEventListener('pointercancel',stop);
+for(const x of [-.55,.55]){
+ const wing=new THREE.Mesh(new THREE.BufferGeometry(),dragonMat);
+ const shape=new THREE.Shape();
+ shape.moveTo(0,0);shape.lineTo(x*2,1.3);shape.lineTo(x*2.3,-.6);shape.lineTo(x*.5,-.3);shape.lineTo(0,0);
+ wing.geometry=new THREE.ShapeGeometry(shape);
+ wing.position.set(x*.7,1.65,.15);wing.rotation.y=x>0?0:Math.PI;
+ wing.castShadow=true;player.add(wing);
+}
+const tail=new THREE.Mesh(new THREE.ConeGeometry(.3,1.8,8),dragonMat);
+tail.rotation.x=-Math.PI/2;tail.position.set(0,1.1,1.25);player.add(tail);
+for(const x of [-.48,.48]){
+ box(player,.3,.7,.35,dragonMat,x,.45,-.1);
+}
+scene.add(player);
+player.position.set(0,0,5);
 
-function attack(){
- let target=null,dist=4;
- for(const e of enemies){
-  if(!e.alive)continue;
-  const d=player.position.distanceTo(e.group.position);
-  if(d<dist){dist=d;target=e}
+let enemies=[];
+function spawnEnemy(type="Goblin",x=(Math.random()-.5)*35,z=-10-Math.random()*35){
+ const g=new THREE.Group();
+ const c=type==="Dragon"?0x8d2925:0x54833b;
+ const body=sphere(g,type==="Dragon"?1.3:.65,mat(c),0,type==="Dragon"?1.5:.9,0);
+ sphere(g,type==="Dragon"?.75:.4,mat(c),0,type==="Dragon"?2.5:1.65,-.25);
+ for(const side of [-1,1]){
+  sphere(g,.11,mat(0xffdd55,.3),side*.2,type==="Dragon"?2.6:1.7,-.58);
+  box(g,.2,.7,.25,mat(c),side*.45,.55,0);
  }
- if(!target){
-  document.getElementById('message').textContent='No enemy close enough!';
-  return;
- }
- target.hp-=power;
- document.getElementById('message').textContent=target.boss?'Dragon boss hit!':'Enemy hit!';
- if(target.hp<=0){
-  target.alive=false;
-  scene.remove(target.group);
-  xp+=target.boss?100:25;kills++;
-  if(xp>=100){level++;xp-=100;power+=10;hp=100}
-  updateUI();
-  document.getElementById('message').textContent=target.boss?'BOSS DEFEATED! 🏆':'Enemy defeated! +XP';
- }
-}
-document.getElementById('attack').addEventListener('click',attack);
-function updateUI(){
- document.getElementById('level').textContent=level;
- document.getElementById('xp').textContent=xp;
- document.getElementById('hp').textContent=hp;
- document.getElementById('power').textContent=power;
- document.getElementById('kills').textContent=kills;
-}
-let last=performance.now();
-function animate(now){
- requestAnimationFrame(animate);
- const dt=Math.min((now-last)/1000,.05);last=now;
- let forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joyY;
- let side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX;
- const movement=new THREE.Vector3(side,0,forward);
- if(movement.length()>1)movement.normalize();
- player.position.x+=movement.x*9*dt;
- player.position.z-=movement.z*9*dt;
- player.position.x=THREE.MathUtils.clamp(player.position.x,-75,75);
- player.position.z=THREE.MathUtils.clamp(player.position.z,-85,75);
- if(movement.length()>.05)player.rotation.y=Math.atan2(movement.x,movement.z);
- for(const e of enemies){
-  if(!e.alive)continue;
-  const d=e.group.position.distanceTo(player.position);
-  if(d<12){
-   e.group.lookAt(player.position.x,0,player.position.z);
-   if(d>2.5)e.group.position.lerp(new THREE.Vector3(player.position.x,0,player.position.z),dt*.15);
-   else if(Math.random()<.015){
-    hp=Math.max(0,hp-5);
-    updateUI();
-    document.getElementById('message').textContent='You are being attacked!';
-   }
+ if(type==="Dragon"){
+  for(const side of [-1,1]){
+   const wing=new THREE.Mesh(new THREE.ConeGeometry(1.3,3,4),mat(0x4a1717));
+   wing.position.set(side*1.4,2,0);wing.rotation.z=side*.8;g.add(wing);
   }
  }
- camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+7,player.position.z+12),.08);
- camera.lookAt(player.position.x,1,player.position.z-2);
+ g.position.set(x,0,z);scene.add(g);
+ enemies.push({g,type,hp:type==="Dragon"?160:45,max:type==="Dragon"?160:45});
+}
+for(let i=0;i<9;i++)spawnEnemy(i===8?"Dragon":"Goblin");
+
+let level=1,xp=0,hp=100,weaponDamage=15;
+let inventory=[
+ {name:"Iron Sword",type:"Sword",rarity:"Common",material:"Iron",damage:15},
+ {name:"Oak Wand",type:"Wand",rarity:"Uncommon",material:"Oak",damage:20,element:"Nature"},
+ {name:"Ember Wand",type:"Wand",rarity:"Rare",material:"Dragon glass",damage:30,element:"Fire"},
+ {name:"Traveler Armor",type:"Armor",rarity:"Common",material:"Leather",defense:5}
+];
+let equipped="Iron Sword";
+const rarityColor={Common:"#aaa",Uncommon:"#42cf73",Rare:"#55aaff",Epic:"#bd68ff",Legendary:"#ffb52e",Mythical:"#ff5555",Divine:"#fff06a",Secret:"#ff70c8"};
+function updateHUD(){
+ document.getElementById("level").textContent=`Level ${level} · ${level<5?"Paper Dragon":"Evolved Dragon"}`;
+ document.getElementById("stats").textContent=`HP ${hp} · XP ${xp}`;
+ document.getElementById("health").style.width=hp+"%";
+ document.getElementById("xp").style.width=(xp%100)+"%";
+}
+function gainXP(n){
+ xp+=n;
+ while(xp>=100){xp-=100;level++;player.scale.multiplyScalar(1.08);}
+ updateHUD();
+}
+function openPanel(title,html){
+ document.getElementById("panelTitle").textContent=title;
+ document.getElementById("panelContent").innerHTML=html;
+ document.getElementById("panel").style.display="block";
+}
+window.closePanel=()=>document.getElementById("panel").style.display="none";
+
+function inventoryPanel(){
+ let html=`<p>Equipped: <b>${equipped}</b></p>`;
+ inventory.forEach((item,i)=>{
+  html+=`<div class="item"><span style="color:${rarityColor[item.rarity]}"><b>${item.rarity} ${item.name}</b><br><small>${item.material} · ${item.type} · ${item.damage||item.defense} power</small></span><button class="small" onclick="equipItem(${i})">EQUIP</button></div>`;
+ });
+ openPanel("🎒 Equipment",html);
+}
+window.equipItem=(i)=>{
+ const item=inventory[i];equipped=item.name;
+ if(item.damage)weaponDamage=item.damage;
+ inventoryPanel();
+};
+document.getElementById("inventory").onclick=inventoryPanel;
+
+// Admin demo: change this password, but this browser-only password is NOT secure on a public website.
+const ADMIN_PASSWORD="CHANGE-ME-123";
+document.getElementById("admin").onclick=()=>{
+ const pass=prompt("Enter your admin password:");
+ if(pass!==ADMIN_PASSWORD){alert("Access denied.");return;}
+ openPanel("👑 ADMIN POWERS",`
+ <p>Welcome, Dragon Master!</p>
+ <div class="item"><button class="small" onclick="adminSpawn('Goblin')">Spawn Goblin</button><button class="small" onclick="adminSpawn('Dragon')">Spawn Boss Dragon</button></div>
+ <div class="item"><button class="small" onclick="adminLoot()">Give Legendary Gear</button><button class="small" onclick="adminXP()">Give 500 XP</button></div>
+ <div class="item"><button class="small" onclick="adminHeal()">Restore Health</button></div>
+ `);
+};
+window.adminSpawn=(type)=>{spawnEnemy(type,player.position.x+8,player.position.z-12);closePanel();};
+window.adminXP=()=>{gainXP(500);closePanel();};
+window.adminHeal=()=>{hp=100;updateHUD();closePanel();};
+window.adminLoot=()=>{
+ inventory.push({name:"Voidfang",type:"Sword",rarity:"Secret",material:"Void crystal",damage:100});
+ inventory.push({name:"Stormcaller",type:"Wand",rarity:"Divine",material:"Thunder crystal",damage:85,element:"Lightning"});
+ inventory.push({name:"Dragon Lord Armor",type:"Armor",rarity:"Mythical",material:"Dragon scales",defense:80});
+ inventoryPanel();
+};
+
+// Keyboard and phone joystick
+const keys={};
+addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+let joy={x:0,y:0},dragging=false;
+const stick=document.getElementById("stick"),knob=document.getElementById("knob");
+stick.addEventListener("pointerdown",e=>{dragging=true;stick.setPointerCapture(e.pointerId);moveJoy(e);});
+stick.addEventListener("pointermove",e=>{if(dragging)moveJoy(e);});
+stick.addEventListener("pointerup",()=>{dragging=false;joy={x:0,y:0};knob.style.left="31px";knob.style.top="31px";});
+function moveJoy(e){
+ const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+ const len=Math.max(1,Math.hypot(dx,dy)),scale=Math.min(32/len,1);
+ joy={x:dx/len*scale,y:dy/len*scale};
+ knob.style.left=(33+joy.x*32)+"px";knob.style.top=(33+joy.y*32)+"px";
+}
+function attack(){
+ let target=null,best=5;
+ for(const e of enemies){
+  const d=e.g.position.distanceTo(player.position);
+  if(d<best){best=d;target=e;}
+ }
+ if(!target){document.getElementById("hint").textContent="No enemy close enough!";return;}
+ target.hp-=weaponDamage;
+ target.g.scale.setScalar(Math.max(.35,target.hp/target.max));
+ if(target.hp<=0){
+  scene.remove(target.g);enemies=enemies.filter(e=>e!==target);
+  gainXP(target.type==="Dragon"?100:30);
+  document.getElementById("hint").textContent=target.type+" defeated! XP gained!";
+ }else document.getElementById("hint").textContent="Hit! "+target.hp+" enemy health left.";
+}
+document.getElementById("attack").onclick=attack;
+
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
+ let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
+ const len=Math.hypot(x,z);
+ if(len>.05){
+  x/=Math.max(1,len);z/=Math.max(1,len);
+  player.position.x+=x*dt*9;
+  player.position.z+=z*dt*9;
+  player.rotation.y=Math.atan2(-x,-z);
+ }
+ // Follow camera
+ const behind=new THREE.Vector3(0,5,10).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y);
+ const desired=player.position.clone().add(behind);
+ camera.position.lerp(desired,.09);
+ camera.lookAt(player.position.x,player.position.y+1.2,player.position.z-1);
+ // Enemy movement
+ enemies.forEach(e=>{
+  const d=e.g.position.distanceTo(player.position);
+  if(d>2.5&&d<24){
+   const dir=player.position.clone().sub(e.g.position).normalize();
+   e.g.position.addScaledVector(dir,dt*(e.type==="Dragon"?1.4:.9));
+   e.g.lookAt(player.position);
+  }
+ });
+ portal.rotation.z+=dt*.4;
  renderer.render(scene,camera);
 }
-requestAnimationFrame(animate);
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
+updateHUD();animate();
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
 </script>
 </body>
 </html>
-
-
